@@ -289,6 +289,79 @@
                 height: 110px;
             }
         }
+
+        /* ===== COLLAPSIBLE SECTIONS ===== */
+        .collapsible-section {
+            margin: 1.6rem 0 0.6rem 0;
+            border: 1px solid #dfeaf3;
+            border-radius: 16px;
+            background: #ffffff;
+            overflow: hidden;
+        }
+
+        .collapsible-section > summary {
+            list-style: none;
+            cursor: pointer;
+            padding: 0.85rem 1rem 0.85rem 1.15rem;
+            color: #0b2b40;
+            font-size: 1.25rem;
+            font-weight: 600;
+            border-left: 6px solid #2b6c8f;
+            background: #f8fcff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            user-select: none;
+        }
+
+        .collapsible-section > summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .collapsible-section > summary::after {
+            content: "＋";
+            font-size: 1.25rem;
+            font-weight: 400;
+            color: #2b6c8f;
+            flex: 0 0 auto;
+        }
+
+        .collapsible-section[open] > summary::after {
+            content: "−";
+        }
+
+        .collapsible-section > summary:hover {
+            background: #f1f8fc;
+        }
+
+        .collapsible-body {
+            padding: 0.8rem 1.15rem 1.15rem 1.15rem;
+        }
+
+        .collapsible-body > *:first-child {
+            margin-top: 0;
+        }
+
+        .collapsible-body > *:last-child {
+            margin-bottom: 0;
+        }
+
+        .collapsible-section details {
+            margin-top: 0.75rem;
+        }
+
+        @media (max-width: 700px) {
+            .collapsible-section > summary {
+                font-size: 1.05rem;
+                padding: 0.7rem 0.85rem 0.7rem 1rem;
+            }
+
+            .collapsible-body {
+                padding: 0.65rem 0.85rem 0.9rem 0.85rem;
+            }
+        }
+
     </style>
 </head>
 <body>
@@ -499,6 +572,87 @@
             </ul>
         </div>
     </footer>
+
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const content = document.querySelector(".content-section");
+            if (!content) return;
+
+            const children = Array.from(content.children);
+            const sections = [];
+            let current = null;
+
+            children.forEach((child) => {
+                if (child.matches("h2.section-header")) {
+                    current = {
+                        heading: child.textContent.trim(),
+                        nodes: []
+                    };
+                    sections.push(current);
+                } else if (current) {
+                    current.nodes.push(child);
+                }
+            });
+
+            // Remove the original section content from the main container.
+            children.forEach(child => child.remove());
+
+            sections.forEach(section => {
+                const details = document.createElement("details");
+                details.className = "collapsible-section";
+                details.open = section.heading === "Executive Summary";
+
+                const summary = document.createElement("summary");
+                summary.textContent = section.heading;
+
+                const body = document.createElement("div");
+                body.className = "collapsible-body";
+
+                section.nodes.forEach(node => body.appendChild(node));
+
+                details.appendChild(summary);
+                details.appendChild(body);
+                content.appendChild(details);
+            });
+
+            // Education is represented by a box rather than a section header.
+            // Turn it into its own collapsed section and keep its original location
+            // just before the final section.
+            const educationBox = content.querySelector(".education-box");
+            if (educationBox) {
+                const parentDetails = educationBox.closest(".collapsible-section");
+                if (parentDetails) {
+                    educationBox.remove();
+
+                    const educationDetails = document.createElement("details");
+                    educationDetails.className = "collapsible-section";
+                    educationDetails.open = false;
+
+                    const educationSummary = document.createElement("summary");
+                    educationSummary.textContent = "Education";
+
+                    const educationBody = document.createElement("div");
+                    educationBody.className = "collapsible-body";
+                    educationBody.appendChild(educationBox);
+
+                    educationDetails.appendChild(educationSummary);
+                    educationDetails.appendChild(educationBody);
+
+                    // Insert Education after Certifications.
+                    const certificationSection = Array.from(
+                        content.querySelectorAll(":scope > details.collapsible-section")
+                    ).find(d => d.querySelector("summary")?.textContent.trim() === "Certifications & Professional Credentials");
+
+                    if (certificationSection) {
+                        certificationSection.after(educationDetails);
+                    } else {
+                        content.appendChild(educationDetails);
+                    }
+                }
+            }
+        });
+    </script>
 
 </body>
 </html>
